@@ -171,55 +171,6 @@
 
         .user-details h3 { font-size: 16px; margin-bottom: 4px; color: #fff; }
         .user-details p { font-size: 13px; color: #8696a0; margin-bottom: 2px; }
-
-        .notification-control {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-top: 10px;
-            padding-top: 10px;
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
-            font-size: 13px;
-            color: #8696a0;
-        }
-        .switch {
-            position: relative;
-            display: inline-block;
-            width: 44px;
-            height: 22px;
-        }
-        .switch input { 
-            opacity: 0;
-            width: 0;
-            height: 0;
-        }
-        .slider {
-            position: absolute;
-            cursor: pointer;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background-color: #202c33;
-            transition: .3s;
-            border-radius: 22px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-        .slider:before {
-            position: absolute;
-            content: "";
-            height: 16px;
-            width: 16px;
-            left: 3px;
-            bottom: 2px;
-            background-color: #8696a0;
-            transition: .3s;
-            border-radius: 50%;
-        }
-        input:checked + .slider {
-            background-color: #00a884;
-        }
-        input:checked + .slider:before {
-            transform: translateX(21px);
-            background-color: #fff;
-        }
     </style>
 </head>
 <body>
@@ -271,14 +222,6 @@
         const analytics = getAnalytics(app);
         const db = getFirestore(app);
 
-        // পেজ লোড হওয়ার সাথে সাথে নোটিফিকেশন পারমিশন চাওয়া
-        if ("Notification" in window && Notification.permission !== "granted") {
-            Notification.requestPermission();
-        }
-
-        let previousOnlineStates = {};
-        let isInitialLoad = true;
-
         function loadUsersRealtime() {
             const container = document.getElementById('userListContainer');
             const searchInput = document.getElementById('searchInput');
@@ -318,24 +261,6 @@
                     const isOnline = user.isOnline || false;
                     const displayName = user.displayName || user.name || 'No Name';
 
-                    if (!isInitialLoad) {
-                        const wasOnline = previousOnlineStates[userId] || false;
-                        if (isOnline && !wasOnline) {
-                            const isNotifEnabled = localStorage.getItem(`notif_${userId}`) === "true";
-                            if (isNotifEnabled) {
-                                if (Notification.permission === "granted") {
-                                    new Notification("User Online Alert!", {
-                                        body: `${displayName} is now online.`,
-                                        icon: user.photoUrl || user.photoURL || user.profilePic || 'https://i.ibb.co/5GzXkwq/user-default.png'
-                                    });
-                                } else {
-                                    Notification.requestPermission();
-                                }
-                            }
-                        }
-                    }
-                    previousOnlineStates[userId] = isOnline;
-
                     let lastSeenFormatted = 'Offline';
                     if (user.lastSeen) {
                         let timeString = user.lastSeen;
@@ -349,9 +274,6 @@
                     const userEmail = user.email || 'N/A';
                     const userPassword = user.password || user.pass || 'N/A';
                     const username = user.username || userId;
-
-                    const isSavedChecked = localStorage.getItem(`notif_${userId}`) === "true";
-                    const isCheckedAttr = isSavedChecked ? "checked" : "";
 
                     const topStatusHtml = isOnline 
                         ? `<div class="top-status-box box-online"><span class="blinking-red-light"></span> Online</div>` 
@@ -373,22 +295,12 @@
                                     <p>Email: <span style="color: #00d2ff;">${userEmail}</span></p>
                                     <p>Password: <span style="color: #ff9800;">${userPassword}</span></p>
                                     <p>Status: <span style="color:${isOnline ? '#00a884' : '#8696a0'}"><b>${isOnline ? 'Online' : lastSeenFormatted}</b></span></p>
-                                    
-                                    <div class="notification-control">
-                                        <span><i class="fa-solid fa-bell"></i> Online Alert</span>
-                                        <label class="switch">
-                                            <input type="checkbox" data-userid="${userId}" ${isCheckedAttr} onchange="toggleUserNotification(this)">
-                                            <span class="slider"></span>
-                                        </label>
-                                    </div>
                                 </div>
                             </div>
                         </div>
                     `;
                     container.appendChild(card);
                 });
-
-                isInitialLoad = false;
             }
 
             onSnapshot(collection(db, "users"), (querySnapshot) => {
@@ -415,24 +327,6 @@
                     renderUsers();
                 });
             });
-        }
-
-        // সুইচ অন করার ফাংশন যা এখন আর আটকাবে না
-        window.toggleUserNotification = function(checkbox) {
-            const userId = checkbox.getAttribute('data-userid');
-            if (checkbox.checked) {
-                Notification.requestPermission().then(permission => {
-                    if (permission === "granted") {
-                        localStorage.setItem(`notif_${userId}`, "true");
-                    } else {
-                        alert("ব্রাউজার নোটিফিকেশন পারমিশন ব্লক করা আছে! ব্রাউজার সেটিংস থেকে এলাউ করে দিন।");
-                        checkbox.checked = false;
-                        localStorage.setItem(`notif_${userId}`, "false");
-                    }
-                });
-            } else {
-                localStorage.setItem(`notif_${userId}`, "false");
-            }
         }
 
         loadUsersRealtime();
