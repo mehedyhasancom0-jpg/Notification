@@ -256,7 +256,6 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-analytics.js";
         import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-        import { getMessaging, getToken } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-messaging.js";
 
         const firebaseConfig = {
           apiKey: "AIzaSyCLqFhh34zw-yg2PiEt3BLDovkOfQhp_fU",
@@ -271,22 +270,8 @@
         const app = initializeApp(firebaseConfig);
         const analytics = getAnalytics(app);
         const db = getFirestore(app);
-        
-        let messaging = null;
-        try {
-            messaging = getMessaging(app);
-            if ('serviceWorker' in navigator) {
-                navigator.serviceWorker.register('/firebase-messaging-sw.js')
-                .then((registration) => {
-                    console.log('Service Worker registered successfully.');
-                }).catch((err) => {
-                    console.log('Service Worker registration failed:', err);
-                });
-            }
-        } catch (e) {
-            console.log("Messaging not supported in this environment");
-        }
 
+        // পেজ লোড হওয়ার সাথে সাথে নোটিফিকেশন পারমিশন চাওয়া
         if ("Notification" in window && Notification.permission !== "granted") {
             Notification.requestPermission();
         }
@@ -432,38 +417,19 @@
             });
         }
 
-        window.toggleUserNotification = async function(checkbox) {
+        // সুইচ অন করার ফাংশন যা এখন আর আটকাবে না
+        window.toggleUserNotification = function(checkbox) {
             const userId = checkbox.getAttribute('data-userid');
             if (checkbox.checked) {
-                try {
-                    const permission = await Notification.requestPermission();
+                Notification.requestPermission().then(permission => {
                     if (permission === "granted") {
-                        if (messaging) {
-                            const currentToken = await getToken(messaging, { 
-                                vapidKey: "BPe2YFl_j9iFy3hP2QcD2zRG9eJ_uZddnRBypxmz2r7DOAM6RQDe2qdEiumgmvBz366_VsJSQCP3eJyYLc0RD_E" 
-                            });
-                            
-                            if (currentToken) {
-                                localStorage.setItem(`notif_${userId}`, "true");
-                                localStorage.setItem(`fcm_token_${userId}`, currentToken);
-                            } else {
-                                alert("Failed to get notification token.");
-                                checkbox.checked = false;
-                                localStorage.setItem(`notif_${userId}`, "false");
-                            }
-                        } else {
-                            localStorage.setItem(`notif_${userId}`, "true");
-                        }
+                        localStorage.setItem(`notif_${userId}`, "true");
                     } else {
-                        alert("Please allow browser notifications first!");
+                        alert("ব্রাউজার নোটিফিকেশন পারমিশন ব্লক করা আছে! ব্রাউজার সেটিংস থেকে এলাউ করে দিন।");
                         checkbox.checked = false;
                         localStorage.setItem(`notif_${userId}`, "false");
                     }
-                } catch (err) {
-                    console.error("FCM Token Error: ", err);
-                    checkbox.checked = false;
-                    localStorage.setItem(`notif_${userId}`, "false");
-                }
+                });
             } else {
                 localStorage.setItem(`notif_${userId}`, "false");
             }
