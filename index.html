@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChatAS - Admin Control Panel</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
+        body { background: #0b0f19; color: #fff; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        h1 { text-align: center; margin-bottom: 20px; color: #00d2ff; font-size: 24px; }
+        
+        .open-app-banner {
+            background: linear-gradient(135deg, #00d2ff, #00a884);
+            color: #0b0f19;
+            text-align: center;
+            padding: 14px;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-decoration: none;
+            display: block;
+            box-shadow: 0 4px 15px rgba(0, 210, 255, 0.3);
+            transition: transform 0.2s ease, opacity 0.2s ease;
+        }
+        .open-app-banner:hover {
+            transform: translateY(-2px);
+            opacity: 0.95;
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .filter-btn {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #8696a0;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+        .filter-btn.active {
+            background: rgba(0, 210, 255, 0.15);
+            border-color: #00d2ff;
+            color: #00d2ff;
+        }
+
+        .control-panel {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        .search-box-wrapper {
+            flex: 1;
+            position: relative;
+        }
+        .search-box-wrapper i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #8696a0;
+        }
+        .search-input {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 12px 15px 12px 45px;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+        .search-input:focus {
+            border-color: #00d2ff;
+        }
+        .total-users-box {
+            background: rgba(0, 210, 255, 0.1);
+            border: 1px solid rgba(0, 210, 255, 0.3);
+            padding: 0 20px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            font-weight: bold;
+            color: #00d2ff;
+            white-space: nowrap;
+            gap: 8px;
+        }
+
+        .user-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 15px; border-radius: 10px; margin-bottom: 15px;
+            display: flex; flex-direction: column; gap: 12px;
+            transition: all 0.3s ease;
+        }
+        .user-card:hover { border-color: rgba(0, 210, 255, 0.4); }
+
+        .top-status-box {
+            width: 100%;
+            text-align: center;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .box-online {
+            background: rgba(0, 168, 132, 0.15);
+            color: #00a884;
+            border: 1px solid #00a884;
+        }
+        .box-offline {
+            display: none; 
+        }
+
+        .blinking-red-light {
+            width: 10px;
+            height: 10px;
+            background-color: #ff3b30;
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 8px #ff3b30;
+            animation: blinker 1s linear infinite;
+        }
+
+        @keyframes blinker {
+            50% { opacity: 0; }
+        }
+
+        .user-main-content {
+            display: flex; align-items: center; justify-content: space-between; width: 100%;
+        }
+        .user-info { display: flex; align-items: center; gap: 15px; width: 100%; }
+        
+        .avatar-container { position: relative; width: 55px; height: 55px; flex-shrink: 0; }
+        .user-avatar { 
+            width: 100%; 
+            height: 100%; 
+            border-radius: 50%; 
+            object-fit: cover; 
+            background: #202c33; 
+            border: 2px solid #00d2ff; 
+        }
+        .status-dot {
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 2px solid #0b0f19;
+        }
+        .dot-online { background: #00a884; }
+        .dot-offline { background: #8696a0; }
+
+        .user-details h3 { font-size: 16px; margin-bottom: 4px; color: #fff; }
+        .user-details p { font-size: 13px; color: #8696a0; margin-bottom: 2px; }
+
+        .notification-control {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 13px;
+            color: #8696a0;
+        }
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 22px;
+        }
+        .switch input { 
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #202c33;
+            transition: .3s;
+            border-radius: 22px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 3px;
+            bottom: 2px;
+            background-color: #8696a0;
+            transition: .3s;
+            border-radius: 50%;
+        }
+        input:checked + .slider {
+            background-color: #00a884;
+        }
+        input:checked + .slider:before {
+            transform: translateX(21px);
+            background-color: #fff;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1><i class="fa-solid fa-shield-halved"></i> ChatAS Admin Control Panel</h1>
+        
+        <a href="https://chatsas1.vercel.app/" target="_blank" class="open-app-banner">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i> Open App
+        </a>
+
+        <div class="filter-tabs">
+            <button class="filter-btn active" data-filter="all">All Users</button>
+            <button class="filter-btn" data-filter="online">Online Users</button>
+            <button class="filter-btn" data-filter="offline">Offline Users</button>
+        </div>
+
+        <div class="control-panel">
+            <div class="search-box-wrapper">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="searchInput" class="search-input" placeholder="Search user by name...">
+            </div>
+            <div class="total-users-box" id="totalUsersBox">
+                <i class="fa-solid fa-users"></i> Users: 0
+            </div>
+        </div>
+
+        <div id="userListContainer">
+            <p style="text-align: center; color: #8696a0; margin-top: 40px;">Loading users from Firebase...</p>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-analytics.js";
+        import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getMessaging, getToken } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-messaging.js";
+
+        const firebaseConfig = {
+          apiKey: "AIzaSyCLqFhh34zw-yg2PiEt3BLDovkOfQhp_fU",
+          authDomain: "chatas-24d85.firebaseapp.com",
+          projectId: "chatas-24d85",
+          storageBucket: "chatas-24d85.firebasestorage.app",
+          messagingSenderId: "451462958667",
+          appId: "1:451462958667:web:c806dd23b7c98f0db9c7ce",
+          measurementId: "G-L34QKYXP86"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const analytics = getAnalytics(app);
+        const db = getFirestore(app);
+        
+        let messaging = null;
+        try {
+            messaging = getMessaging(app);
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('/firebase-messaging-sw.js')
+                .then((registration) => {
+                    console.log('Service Worker registered successfully.');
+                }).catch((err) => {
+                    console.log('Service Worker registration failed:', err);
+                });
+            }
+        } catch (e) {
+            console.log("Messaging not supported in this environment");
+        }
+
+        if ("Notification" in window && Notification.permission !== "granted") {
+            Notification.requestPermission();
+        }
+
+        let previousOnlineStates = {};
+        let isInitialLoad = true;
+
+        function loadUsersRealtime() {
+            const container = document.getElementById('userListContainer');
+            const searchInput = document.getElementById('searchInput');
+            const totalUsersBox = document.getElementById('totalUsersBox');
+            const filterButtons = document.querySelectorAll('.filter-btn');
+            
+            let allUsersData = [];
+            let currentFilter = 'all';
+
+            function renderUsers() {
+                container.innerHTML = '';
+                const searchTerm = searchInput.value.toLowerCase().trim();
+
+                const filteredUsers = allUsersData.filter(item => {
+                    const user = item.data;
+                    const isOnline = user.isOnline || false;
+
+                    if (currentFilter === 'online' && !isOnline) return false;
+                    if (currentFilter === 'offline' && isOnline) return false;
+
+                    const name = (user.displayName || user.name || '').toLowerCase();
+                    const username = (user.username || item.id || '').toLowerCase();
+                    return name.includes(searchTerm) || username.includes(searchTerm);
+                });
+
+                totalUsersBox.innerHTML = `<i class="fa-solid fa-users"></i> Users: ${filteredUsers.length}`;
+
+                if(filteredUsers.length === 0) {
+                    container.innerHTML = '<p style="text-align: center; color: #8696a0; margin-top: 20px;">No users found.</p>';
+                    return;
+                }
+
+                filteredUsers.forEach((userObj) => {
+                    const user = userObj.data;
+                    const userId = userObj.id; 
+
+                    const isOnline = user.isOnline || false;
+                    const displayName = user.displayName || user.name || 'No Name';
+
+                    if (!isInitialLoad) {
+                        const wasOnline = previousOnlineStates[userId] || false;
+                        if (isOnline && !wasOnline) {
+                            const isNotifEnabled = localStorage.getItem(`notif_${userId}`) === "true";
+                            if (isNotifEnabled) {
+                                if (Notification.permission === "granted") {
+                                    new Notification("User Online Alert!", {
+                                        body: `${displayName} is now online.`,
+                                        icon: user.photoUrl || user.photoURL || user.profilePic || 'https://i.ibb.co/5GzXkwq/user-default.png'
+                                    });
+                                } else {
+                                    Notification.requestPermission();
+                                }
+                            }
+                        }
+                    }
+                    previousOnlineStates[userId] = isOnline;
+
+                    let lastSeenFormatted = 'Offline';
+                    if (user.lastSeen) {
+                        let timeString = user.lastSeen;
+                        if (typeof user.lastSeen === 'object' && user.lastSeen.toDate) {
+                            timeString = user.lastSeen.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                        }
+                        lastSeenFormatted = `Last seen at ${timeString}`;
+                    }
+
+                    const userProfilePic = user.photoUrl || user.photoURL || user.profilePic || user.image || 'https://i.ibb.co/5GzXkwq/user-default.png';
+                    const userEmail = user.email || 'N/A';
+                    const userPassword = user.password || user.pass || 'N/A';
+                    const username = user.username || userId;
+
+                    const isSavedChecked = localStorage.getItem(`notif_${userId}`) === "true";
+                    const isCheckedAttr = isSavedChecked ? "checked" : "";
+
+                    const topStatusHtml = isOnline 
+                        ? `<div class="top-status-box box-online"><span class="blinking-red-light"></span> Online</div>` 
+                        : `<div class="top-status-box box-offline"></div>`;
+
+                    const card = document.createElement('div');
+                    card.className = 'user-card';
+                    card.innerHTML = `
+                        ${topStatusHtml}
+                        <div class="user-main-content">
+                            <div class="user-info">
+                                <div class="avatar-container">
+                                    <img src="${userProfilePic}" class="user-avatar" alt="Profile" onerror="this.src='https://i.ibb.co/5GzXkwq/user-default.png'">
+                                    <div class="status-dot ${isOnline ? 'dot-online' : 'dot-offline'}"></div>
+                                </div>
+                                <div class="user-details">
+                                    <h3>${displayName}</h3>
+                                    <p>ID: @${username}</p>
+                                    <p>Email: <span style="color: #00d2ff;">${userEmail}</span></p>
+                                    <p>Password: <span style="color: #ff9800;">${userPassword}</span></p>
+                                    <p>Status: <span style="color:${isOnline ? '#00a884' : '#8696a0'}"><b>${isOnline ? 'Online' : lastSeenFormatted}</b></span></p>
+                                    
+                                    <div class="notification-control">
+                                        <span><i class="fa-solid fa-bell"></i> Online Alert</span>
+                                        <label class="switch">
+                                            <input type="checkbox" data-userid="${userId}" ${isCheckedAttr} onchange="toggleUserNotification(this)">
+                                            <span class="slider"></span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+
+                isInitialLoad = false;
+            }
+
+            onSnapshot(collection(db, "users"), (querySnapshot) => {
+                allUsersData = [];
+                querySnapshot.forEach((documentSnapshot) => {
+                    allUsersData.push({
+                        id: documentSnapshot.id,
+                        data: documentSnapshot.data()
+                    });
+                });
+                renderUsers();
+            }, (error) => {
+                console.error("Error loading users:", error);
+                container.innerHTML = `<p style="text-align: center; color: #f15c6d;">Error: ${error.message}</p>`;
+            });
+
+            searchInput.addEventListener('input', renderUsers);
+
+            filterButtons.forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    filterButtons.forEach(b => b.classList.remove('active'));
+                    e.target.classList.add('active');
+                    currentFilter = e.target.getAttribute('data-filter');
+                    renderUsers();
+                });
+            });
+        }
+
+        window.toggleUserNotification = async function(checkbox) {
+            const userId = checkbox.getAttribute('data-userid');
+            if (checkbox.checked) {
+                try {
+                    const permission = await Notification.requestPermission();
+                    if (permission === "granted") {
+                        if (messaging) {
+                            const currentToken = await getToken(messaging, { 
+                                vapidKey: "BPe2YFl_j9iFy3hP2QcD2zRG9eJ_uZddnRBypxmz2r7DOAM6RQDe2qdEiumgmvBz366_VsJSQCP3eJyYLc0RD_E" 
+                            });
+                            
+                            if (currentToken) {
+                                localStorage.setItem(`notif_${userId}`, "true");
+                                localStorage.setItem(`fcm_token_${userId}`, currentToken);
+                            } else {
+                                alert("Failed to get notification token.");
+                                checkbox.checked = false;
+                                localStorage.setItem(`notif_${userId}`, "false");
+                            }
+                        } else {
+                            localStorage.setItem(`notif_${userId}`, "true");
+                        }
+                    } else {
+                        alert("Please allow browser notifications first!");
+                        checkbox.checked = false;
+                        localStorage.setItem(`notif_${userId}`, "false");
+                    }
+                } catch (err) {
+                    console.error("FCM Token Error: ", err);
+                    checkbox.checked = false;
+                    localStorage.setItem(`notif_${userId}`, "false");
+                }
+            } else {
+                localStorage.setItem(`notif_${userId}`, "false");
+            }
+        }
+
+        loadUsersRealtime();
+    </script>
+</body>
+</html>
